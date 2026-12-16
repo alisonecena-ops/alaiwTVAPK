@@ -13,8 +13,8 @@
       --red: #e50914;
       --red-dark: #a6050e;
       --gold: #facc15;
-      --gold-dim: rgba(250, 204, 21, 0.16);
       --green: #22c55e;
+      --green-dark: #15803d;
       --text: #f8fafc;
       --muted: #94a3b8;
       --border: rgba(255, 255, 255, 0.09);
@@ -30,7 +30,7 @@
       min-height: 100vh;
       background:
         radial-gradient(circle at 50% 0%, rgba(229, 9, 20, 0.22), transparent 46%),
-        radial-gradient(circle at 85% 90%, rgba(250, 204, 21, 0.09), transparent 42%),
+        radial-gradient(circle at 85% 90%, rgba(34, 197, 94, 0.09), transparent 42%),
         var(--bg);
       color: var(--text);
       display: flex;
@@ -137,13 +137,14 @@
     }
 
     .status-card.ready {
-      background: rgba(34, 197, 94, 0.08);
-      border-color: rgba(34, 197, 94, 0.42);
+      background: rgba(34, 197, 94, 0.14);
+      border: 1.5px solid rgba(34, 197, 94, 0.7);
+      box-shadow: 0 0 24px rgba(34, 197, 94, 0.16);
     }
 
     .status-main {
-      font-size: 19px;
-      font-weight: bold;
+      font-size: 20px;
+      font-weight: 800;
       color: var(--gold);
       margin-bottom: 6px;
       display: flex;
@@ -163,6 +164,10 @@
       word-break: break-word;
     }
 
+    .status-card.ready .status-meta {
+      color: #bbf7d0;
+    }
+
     .primary-btn {
       display: flex;
       align-items: center;
@@ -172,13 +177,20 @@
       text-decoration: none;
       background: linear-gradient(135deg, #ff2430 0%, var(--red-dark) 100%);
       color: #fff;
-      font-size: 16.5px;
-      font-weight: bold;
+      font-size: 17px;
+      font-weight: 800;
       padding: 15px 18px;
       border-radius: 15px;
       border: 1px solid rgba(250, 204, 21, 0.35);
       box-shadow: 0 12px 28px rgba(229, 9, 20, 0.36);
-      transition: transform 0.15s ease, filter 0.2s ease;
+      transition: transform 0.15s ease, filter 0.2s ease, background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .primary-btn.ready-btn {
+      background: linear-gradient(135deg, #22c55e 0%, var(--green-dark) 100%);
+      color: #051109;
+      border-color: rgba(134, 239, 172, 0.7);
+      box-shadow: 0 12px 28px rgba(34, 197, 94, 0.35);
     }
 
     .primary-btn:hover {
@@ -307,7 +319,7 @@
       transform: translateX(-50%) translateY(20px);
       background: #1e293b;
       color: #fff;
-      border: 1px solid var(--gold);
+      border: 1px solid var(--green);
       padding: 10px 18px;
       border-radius: 12px;
       font-size: 13px;
@@ -346,13 +358,13 @@
     </div>
 
     <section class="status-card" id="statusCard">
-      <div class="status-main" id="statusTitle">⏳ جاري تجهيز رابط التحميل</div>
+      <div class="status-main" id="statusTitle">⏳ جاري تجهيز رابط</div>
       <div class="status-meta" id="statusMeta">يتم التحقق من أحدث إصدار متوفر على GitHub...</div>
     </section>
 
     <a class="primary-btn" id="downloadBtn" href="https://github.com/alisonecena-ops/alaiwTVAPK/releases/download/v1.1/alisoneTV-debug.apk" download>
       <span>⬇</span>
-      <span id="downloadBtnText">تحميل تطبيق TIGER TV الآن</span>
+      <span id="downloadBtnText">حمل الان</span>
     </a>
 
     <div class="secondary-actions">
@@ -382,7 +394,7 @@
     <section class="guide">
       <div class="guide-title">خطوات التثبيت السريعة</div>
       <ol>
-        <li>اضغط على زر <strong>تحميل تطبيق TIGER TV الآن</strong> وانتظر اكتمال تنزيل ملف APK.</li>
+        <li>اضغط على زر <strong>حمل الان</strong> وانتظر اكتمال تنزيل ملف APK.</li>
         <li>إذا ظهر تنبيه الأمان، فعّل خيار <strong>السماح بالتثبيت من هذا المصدر</strong> أو المصادر غير المعروفة.</li>
         <li>افتح التطبيق واختر نوع الجهاز (<strong>موبايل</strong> أو <strong>تلفاز</strong>) للبدء فوراً.</li>
       </ol>
@@ -394,3 +406,108 @@
         <a href="https://www.tiktok.com/@oin.32" target="_blank" rel="noopener">تيك توك (@oin.32)</a>
         <span>•</span>
         <a href="https://t.me/alisone_sting" target="_blank" rel="noopener">تليجرام</a>
+      </div>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const FALLBACK_URL = "https://github.com/alisonecena-ops/alaiwTVAPK/releases/download/v1.1/alisoneTV-debug.apk";
+    const DOWNLOADER_CODE = "9038750";
+    const LATEST_API = "https://api.github.com/repos/alisonecena-ops/alaiwTVAPK/releases/latest";
+
+    const statusCard = document.getElementById("statusCard");
+    const statusTitle = document.getElementById("statusTitle");
+    const statusMeta = document.getElementById("statusMeta");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const downloadBtnText = document.getElementById("downloadBtnText");
+    const copyCodeBtn = document.getElementById("copyCodeBtn");
+    const copyLinkBtn = document.getElementById("copyLinkBtn");
+    const toastEl = document.getElementById("toast");
+
+    let activeDownloadUrl = FALLBACK_URL;
+    let toastTimer = null;
+
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2400);
+    }
+
+    function copyText(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(successMsg);
+      } catch (_) {
+        showToast("تعذر النسخ تلقائياً");
+      }
+      document.body.removeChild(ta);
+    }
+
+    function setReady(url, metaText) {
+      activeDownloadUrl = url || FALLBACK_URL;
+      downloadBtn.href = activeDownloadUrl;
+      downloadBtn.setAttribute("download", "TIGER-TV.apk");
+      statusCard.classList.add("ready");
+      downloadBtn.classList.add("ready-btn");
+      statusTitle.textContent = "تم تجهيز رابط حمل الان";
+      statusMeta.textContent = metaText;
+      downloadBtnText.textContent = "حمل الان";
+    }
+
+    downloadBtn.addEventListener("click", () => {
+      showToast("جاري بدء التحميل...");
+    });
+
+    copyCodeBtn.addEventListener("click", () => {
+      copyText(DOWNLOADER_CODE, `تم نسخ كود داونلودر: ${DOWNLOADER_CODE}`);
+    });
+
+    copyLinkBtn.addEventListener("click", () => {
+      copyText(activeDownloadUrl, "تم نسخ رابط التحميل المباشر");
+    });
+
+    fetch(LATEST_API, { cache: "no-store" })
+      .then(res => {
+        if (!res.ok) throw new Error("Release fetch failed");
+        return res.json();
+      })
+      .then(data => {
+        const assets = Array.isArray(data.assets) ? data.assets : [];
+        const apk = assets.find(a => a && typeof a.name === "string" && a.name.toLowerCase().endsWith(".apk"));
+        const tag = data.tag_name || data.name || "الأحدث";
+
+        if (apk && apk.browser_download_url) {
+          const sizeMb = apk.size ? (apk.size / (1024 * 1024)).toFixed(1) + " MB" : "APK";
+          const pubDate = data.published_at ? new Date(data.published_at).toLocaleDateString("ar-IQ") : "";
+          const datePart = pubDate ? ` • تاريخ النشر: ${pubDate}` : "";
+          setReady(
+            apk.browser_download_url,
+            `الإصدار: ${tag} • الحجم: ${sizeMb}${datePart}`
+          );
+        } else {
+          setReady(FALLBACK_URL, "النسخة المتوفرة: v1.1 • رابط تحميل مباشر");
+        }
+      })
+      .catch(() => {
+        setReady(FALLBACK_URL, "النسخة المتوفرة: v1.1 • رابط تحميل مباشر");
+      });
+  </script>
+</body>
+</html>
